@@ -2,10 +2,11 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:xml/xml.dart';
 import 'models.dart';
-import 'book_order.dart';
+import 'sorting/book_sorter.dart';
+import 'sorting/canonical_book_sorter.dart';
 
 class UsxParser {
-  Future<Bible> parse(String directoryPath) async {
+  Future<Bible> parse(String directoryPath, {BookSorter sorter = const CanonicalBookSorter()}) async {
     // 1. Parse metadata
     final metadataFile = File(p.join(directoryPath, 'metadata.xml'));
     final metadataContent = await metadataFile.readAsString();
@@ -19,20 +20,14 @@ class UsxParser {
     final files = await usxDirectory.list().toList();
     final usxFiles = files.where((f) => f.path.endsWith('.usx')).cast<File>();
 
-    final books = <Book>[];
+    var books = <Book>[];
     for (final file in usxFiles) {
       final book = await _parseBook(file);
       books.add(book);
     }
     
-    // 3. Sort books
-    books.sort((a, b) {
-      final indexA = canonicalBookOrder.indexOf(a.id);
-      final indexB = canonicalBookOrder.indexOf(b.id);
-      if (indexA == -1) return 1;
-      if (indexB == -1) return -1;
-      return indexA.compareTo(indexB);
-    });
+    // 3. Sort books using the provided strategy
+    books = sorter.sort(books);
 
     return Bible(name: name, abbreviation: abbreviation, books: books);
   }

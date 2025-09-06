@@ -1,15 +1,18 @@
 import 'package:bible_handler/bible_handler.dart';
 
 void main() async {
-  // The path to the directory containing metadata.xml and the release folder.
-  // In this case, it's the parent directory of the 'bible_handler' package itself.
-  final biblePath = '../';
+  final biblePath = '..\\versoes_xml\\KJA';
+  print('--- Loading Bible with default Canonical Sorter ---');
+  await loadAndPrintFirstBook(biblePath);
 
-  print('Loading Bible from: $biblePath');
+  print('\n--- Loading Bible with NoOpSorter (no sorting) ---');
+  await loadAndPrintFirstBook(biblePath, sorter: const NoOpBookSorter());
+}
 
+Future<void> loadAndPrintFirstBook(String path, {BookSorter sorter = const CanonicalBookSorter()}) async {
+  print('Loading Bible from: $path');
   try {
-    final bible = await loadBibleFromDirectory(biblePath);
-
+    final bible = await loadBibleFromDirectory(path, sorter: sorter);
     print('Successfully loaded: ${bible.name} (${bible.abbreviation})');
     print('Number of books: ${bible.books.length}');
 
