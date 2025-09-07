@@ -39,12 +39,18 @@ class SqliteParser {
         chapters.add(Chapter(number: chapterNumber, verses: verses));
       }
       books.add(
-        Book(id: bookId.toString(), name: bookName, chapters: chapters),
+        Book(
+          id: bookId.toString(),
+          name: bookName,
+          longName: bookName, // Using book name as long name
+          abbreviation: bookId.toString(), // Using book id as abbreviation
+          chapters: chapters,
+        ),
       );
     }
 
     db.dispose();
-    // FIXME: The bible name and abbreviation are hardcoded.
-    return Bible(name: 'NAA', abbreviation: 'NAA', books: books);
+    final bibleName = filePath.split('/').last.split('.').first;
+    return Bible(name: bibleName, abbreviation: bibleName, books: books);
   }
 }

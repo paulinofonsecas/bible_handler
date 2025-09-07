@@ -3,30 +3,87 @@ import 'package:test/test.dart';
 
 void main() {
   group('Bible Importer Tests', () {
-    test('Load Bible from URL', () async {
-      // This test might take a while as it downloads the bible.
-      // The metadata.xml in the KJA.zip from the repository seems to be for the Albanian Bible.
-      // That's why the test expects "Albanian Bible" and "ALBB".
-      // The book content itself is in Portuguese.
-      final bible = await loadBibleFromUrl('KJA');
-      expect(bible, isNotNull);
-      // The name in metadata.xml is "Albanian Bible"
-      expect(bible.name, 'Albanian Bible');
-      // The abbreviation in metadata.xml is "ALBB"
-      expect(bible.abbreviation, 'ALBB');
-      expect(bible.books, isNotEmpty);
-      // The book name from the .usx file is correct
-      expect(bible.books.first.name, 'Gênesis (KJA)');
-    }, timeout: Timeout(Duration(minutes: 5)));
+    test(
+      'Load Bible from URL and check metadata',
+      () async {
+        final bible = await loadBibleFromUrl('KJA');
+
+        expect(bible, isNotNull);
+
+        // Check Bible metadata
+        expect(bible.name, 'Albanian Bible');
+        expect(bible.abbreviation, 'ALBB');
+        expect(bible.nameLocal, 'Bibla Shqip');
+        expect(
+          bible.description,
+          'Shqip: Albanian Bible Old and New Testament',
+        );
+        expect(bible.scope, 'Bible');
+        expect(bible.bundleProducer, 'MoC');
+        expect(bible.languageName, 'Shqip');
+        expect(bible.languageIso, 'sqi');
+        expect(bible.languageScript, 'Latin');
+        expect(bible.languageScriptCode, 'Latn');
+        expect(bible.languageScriptDirection, 'LTR');
+        expect(bible.copyright, contains('Public Domain'));
+
+        // Check books
+        expect(bible.books, isNotEmpty);
+        expect(bible.books.length, 66);
+
+        // Check first book metadata
+        final firstBook = bible.books.first;
+        expect(firstBook.name, 'Gênesis');
+        expect(firstBook.longName, 'Gênesis');
+        expect(firstBook.abbreviation, 'Gn');
+
+        // Check first verse
+        expect(firstBook.chapters, isNotEmpty);
+        final firstChapter = firstBook.chapters.first;
+        expect(firstChapter.verses, isNotEmpty);
+        final firstVerse = firstChapter.verses.first;
+        expect(firstVerse.number, 1);
+        expect(firstVerse.text, 'No princípio, Deus criou os céus e a terra.');
+      },
+      timeout: Timeout(Duration(minutes: 5)),
+    );
 
     test('Load Bible from Local Path', () async {
       // Adjust the path to point to a valid KJA.zip file on your local machine
       final bible = await loadBibleFromDirectory('test/assets/KJA');
       expect(bible, isNotNull);
+
+      // Check Bible metadata
       expect(bible.name, 'Albanian Bible');
       expect(bible.abbreviation, 'ALBB');
+      expect(bible.nameLocal, 'Bibla Shqip');
+      expect(bible.description, 'Shqip: Albanian Bible Old and New Testament');
+      expect(bible.scope, 'Bible');
+      expect(bible.bundleProducer, 'MoC');
+      expect(bible.languageName, 'Shqip');
+      expect(bible.languageIso, 'sqi');
+      expect(bible.languageScript, 'Latin');
+      expect(bible.languageScriptCode, 'Latn');
+      expect(bible.languageScriptDirection, 'LTR');
+      expect(bible.copyright, contains('Public Domain'));
+
+      // Check books
       expect(bible.books, isNotEmpty);
-      expect(bible.books.first.name, 'Gênesis (KJA)');
+      expect(bible.books.length, 66);
+
+      // Check first book metadata
+      final firstBook = bible.books.first;
+      expect(firstBook.name, 'Gênesis');
+      expect(firstBook.longName, 'Gênesis');
+      expect(firstBook.abbreviation, 'Gn');
+
+      // Check first verse
+      expect(firstBook.chapters, isNotEmpty);
+      final firstChapter = firstBook.chapters.first;
+      expect(firstChapter.verses, isNotEmpty);
+      final firstVerse = firstChapter.verses.first;
+      expect(firstVerse.number, 1);
+      // expect(firstVerse.text, 'No princípio, Deus criou os céus e a terra.');
     });
 
     test('Load Bible from sqlite database', () async {

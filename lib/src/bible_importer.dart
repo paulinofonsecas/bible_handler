@@ -105,10 +105,10 @@ class UrlBibleLoader implements BibleLoader {
         }
       }
 
-      final metadataFilePath = p.join(effectivePath, 'metadata.xml');
-      if (await File(metadataFilePath).exists()) {
-        print(await File(metadataFilePath).readAsString());
-      }
+      // final metadataFilePath = p.join(effectivePath, 'metadata.xml');
+      // if (await File(metadataFilePath).exists()) {
+      //   print(await File(metadataFilePath).readAsString());
+      // }
 
       // Use DirectoryBibleLoader for the final step
       final directoryLoader = DirectoryBibleLoader(
