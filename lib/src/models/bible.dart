@@ -1,0 +1,80 @@
+import 'dart:convert' show json;
+
+import '../models.dart' show Book;
+
+class Bible {
+  final String name;
+  final String abbreviation;
+  final String? nameLocal;
+  final String? description;
+  final String? scope;
+  final String? bundleProducer;
+  final String? languageName;
+  final String? languageIso;
+  final String? languageScript;
+  final String? languageScriptCode;
+  final String? languageScriptDirection;
+  final String? copyright;
+  final List<Book> books;
+
+  Bible({
+    required this.name,
+    required this.abbreviation,
+    this.nameLocal,
+    this.description,
+    this.scope,
+    this.bundleProducer,
+    this.languageName,
+    this.languageIso,
+    this.languageScript,
+    this.languageScriptCode,
+    this.languageScriptDirection,
+    this.copyright,
+    required this.books,
+  });
+
+  Map<String, dynamic> toMap() {
+    return <String, dynamic>{
+      'name': name,
+      'abbreviation': abbreviation,
+      'nameLocal': nameLocal,
+      'description': description,
+      'scope': scope,
+      'bundleProducer': bundleProducer,
+      'languageName': languageName,
+      'languageIso': languageIso,
+      'languageScript': languageScript,
+      'languageScriptCode': languageScriptCode,
+      'languageScriptDirection': languageScriptDirection,
+      'copyright': copyright,
+      'books': books.map((x) => x.toMap()).toList(),
+    };
+  }
+
+  factory Bible.fromMap(Map<String, dynamic> map) {
+    return Bible(
+      name: map['name'] as String,
+      abbreviation: map['abbreviation'] as String,
+      nameLocal: map['nameLocal'] as String?,
+      description: map['description'] as String?,
+      scope: map['scope'] as String?,
+      bundleProducer: map['bundleProducer'] as String?,
+      languageName: map['languageName'] as String?,
+      languageIso: map['languageIso'] as String?,
+      languageScript: map['languageScript'] as String?,
+      languageScriptCode: map['languageScriptCode'] as String?,
+      languageScriptDirection: map['languageScriptDirection'] as String?,
+      copyright: map['copyright'] as String?,
+      books: List<Book>.from(
+        (map['books'] as List<dynamic>).map<Book>(
+          (x) => Book.fromMap(x as Map<String, dynamic>),
+        ),
+      ),
+    );
+  }
+
+  String toJson() => json.encode(toMap());
+
+  factory Bible.fromJson(String source) =>
+      Bible.fromMap(json.decode(source) as Map<String, dynamic>);
+}

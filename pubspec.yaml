@@ -12,6 +12,8 @@ dependencies:
   path: ^1.9.1
   sqlite3: ^2.4.0
   sqflite_common_ffi: ^2.3.6
+  http: ^1.2.1
+  archive: ^3.5.1
   # bible_books: ^1.0.0
   # path: ^1.8.0
 
