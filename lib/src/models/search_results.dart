@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../models.dart';
 
 class SearchResults {
@@ -10,4 +12,14 @@ class SearchResults {
     required this.totalResults,
     required this.results,
   });
+
+  Map<String, dynamic> toMap() {
+    return {
+      'query': query,
+      'totalResults': totalResults,
+      'results': results.map((x) => x.toMap()).toList(),
+    };
+  }
+
+  String toJson() => json.encode(toMap());
 }

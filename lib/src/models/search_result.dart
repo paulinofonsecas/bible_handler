@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../models.dart';
 
 class SearchResult {
@@ -15,4 +17,19 @@ class SearchResult {
   String toString() {
     return '${book.name} ${chapter.number}:${verse.number} - ${verse.text}';
   }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'book': {
+        'id': book.id,
+        'name': book.name,
+      },
+      'chapter': {
+        'number': chapter.number,
+      },
+      'verse': verse.toMap(),
+    };
+  }
+
+  String toJson() => json.encode(toMap());
 }
