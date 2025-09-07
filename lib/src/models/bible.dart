@@ -1,6 +1,6 @@
 import 'dart:convert' show json;
 
-import '../models.dart' show Book;
+import '../models.dart' show Book, SearchResult;
 
 class Bible {
   final String name;
@@ -77,4 +77,20 @@ class Bible {
 
   factory Bible.fromJson(String source) =>
       Bible.fromMap(json.decode(source) as Map<String, dynamic>);
+
+  List<SearchResult> search(String query) {
+    final results = <SearchResult>[];
+    final lowerCaseQuery = query.toLowerCase();
+
+    for (final book in books) {
+      for (final chapter in book.chapters) {
+        for (final verse in chapter.verses) {
+          if (verse.text.toLowerCase().contains(lowerCaseQuery)) {
+            results.add(SearchResult(book: book, chapter: chapter, verse: verse));
+          }
+        }
+      }
+    }
+    return results;
+  }
 }

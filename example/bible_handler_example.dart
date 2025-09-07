@@ -2,9 +2,9 @@ import 'package:bible_handler/bible_handler.dart';
 
 void main() async {
   // --- Using the top-level functions (simple to use) ---
-  print('--- Loading Bible from URL using top-level function ---');
-  final bibleFromUrl = await loadBibleFromUrl('KJA');
-  printBibleDetails(bibleFromUrl);
+  // print('--- Loading Bible from URL using top-level function ---');
+  // final bibleFromUrl = await loadBibleFromUrl('KJA');
+  // printBibleDetails(bibleFromUrl);
 
   // // --- Using the Strategy Pattern directly ---
   // print('\n--- Loading Bible from URL using Strategy Pattern ---');
@@ -12,6 +12,15 @@ void main() async {
   // final urlImporter = BibleImporter(urlLoader);
   // final bible = await urlImporter.import();
   // printBibleDetails(bible);
+
+  print('\n--- Loading Bible from Directory using Strategy Pattern ---');
+  // Make sure you have a bible in USX format at this path
+  final directoryPath =
+      'C:\\Users\\PC\\Desktop\\bible_service\\bibles\\versoes_xml\\KJA';
+  final directoryLoader = DirectoryBibleLoader(directoryPath);
+  final directoryImporter = BibleImporter(directoryLoader);
+  final directoryBible = await directoryImporter.import();
+  printBibleDetails(directoryBible);
 
   // print('\n--- Loading Bible from SQLite using Strategy Pattern ---');
   // // Make sure you have a bible in SQLite format at this path
@@ -21,13 +30,12 @@ void main() async {
   // final sqliteBible = await sqliteImporter.import();
   // printBibleDetails(sqliteBible);
 
-  // print('\n--- Loading Bible from Directory using Strategy Pattern ---');
-  // // Make sure you have a bible in USX format at this path
-  // final directoryPath = 'C:\\Users\\PC\\Desktop\\bible_service\\bibles\\versoes_xml\\KJA';
-  // final directoryLoader = DirectoryBibleLoader(directoryPath);
-  // final directoryImporter = BibleImporter(directoryLoader);
-  // final directoryBible = await directoryImporter.import();
-  // printBibleDetails(directoryBible);
+  print('\n--- Searching for "Deus" in the Bible ---');
+  final searchResults = directoryBible.search('Espírito Santo');
+  print('Found ${searchResults.length} results:');
+  for (final result in searchResults) {
+    print(result);
+  }
 }
 
 void printBibleDetails(Bible bible) {
