@@ -11,6 +11,8 @@ dependencies:
   xml: ^6.6.1
   path: ^1.9.1
   sqlite3: ^2.4.0
+  sqflite_common_ffi: ^2.3.6
+  # bible_books: ^1.0.0
   # path: ^1.8.0
 
 dev_dependencies:
