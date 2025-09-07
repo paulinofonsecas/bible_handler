@@ -83,7 +83,7 @@ void main() {
       expect(firstChapter.verses, isNotEmpty);
       final firstVerse = firstChapter.verses.first;
       expect(firstVerse.number, 1);
-      // expect(firstVerse.text, 'No princípio, Deus criou os céus e a terra.');
+      expect(firstVerse.text, 'No princípio, Deus criou os céus e a terra.');
     });
 
     test('Load Bible from sqlite database', () async {

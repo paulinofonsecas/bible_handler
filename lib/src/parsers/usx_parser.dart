@@ -87,7 +87,7 @@ class UsxParser {
     final bookAbbr = bookMeta?['abbr'] ?? bookId;
 
     final chapters = <Chapter>[];
-    final Map<int, List<Verse>> versesByChapter = {};
+    final Map<int, Map<int, String>> versesTextByChapter = {};
     int currentChapterNum = 0;
 
     for (final node in document.rootElement.children) {
@@ -97,36 +97,49 @@ class UsxParser {
         final chapterNumberString = node.getAttribute('number');
         if (chapterNumberString != null) {
           currentChapterNum = int.parse(chapterNumberString);
-          versesByChapter.putIfAbsent(currentChapterNum, () => []);
+          versesTextByChapter.putIfAbsent(currentChapterNum, () => {});
         }
       } else if (node.name.local == 'para') {
-        final verseElements = node.findElements('verse');
-        for (final verseElement in verseElements) {
-            if (currentChapterNum > 0) {
-            final verseNumberString = verseElement.getAttribute('number');
-            if (verseNumberString != null) {
-              final verseNumber = int.parse(verseNumberString);
-              final verseText = verseElement.following
-                  .whereType<XmlText>()
-                  .map((t) => t.text.trim())
-                  .join(' ')
-                  .trim();
-
-              if (verseText.isNotEmpty) {
-                versesByChapter[currentChapterNum]!
-                    .add(Verse(number: verseNumber, text: verseText));
+        final paraChildren = node.children.toList();
+        for (int i = 0; i < paraChildren.length; i++) {
+          final paraChild = paraChildren[i];
+          if (paraChild is XmlElement && paraChild.name.local == 'verse') {
+            final verseNumberString = paraChild.getAttribute('number');
+            if (verseNumberString == null) continue;
+            final verseNumber = int.parse(verseNumberString);
+            
+            String verseText = '';
+            for (int j = i + 1; j < paraChildren.length; j++) {
+              final nextChild = paraChildren[j];
+              if (nextChild is XmlElement && nextChild.name.local == 'verse') {
+                break;
               }
+              if (nextChild is XmlText) {
+                verseText += nextChild.text;
+              }
+            }
+            
+            verseText = verseText.trim();
+            if (verseText.isNotEmpty) {
+              versesTextByChapter[currentChapterNum]!.update(
+                verseNumber,
+                (existingText) => existingText + ' ' + verseText,
+                ifAbsent: () => verseText,
+              );
             }
           }
         }
       }
     }
 
-    final sortedChapterKeys = versesByChapter.keys.toList()..sort();
+    final sortedChapterKeys = versesTextByChapter.keys.toList()..sort();
 
     for (final chapterNum in sortedChapterKeys) {
-      final verses = versesByChapter[chapterNum]!;
-      verses.sort((a, b) => a.number.compareTo(b.number));
+      final verseTexts = versesTextByChapter[chapterNum]!;
+      final sortedVerseKeys = verseTexts.keys.toList()..sort();
+      final verses = sortedVerseKeys.map((verseNum) {
+        return Verse(number: verseNum, text: verseTexts[verseNum]!);
+      }).toList();
       chapters.add(Chapter(number: chapterNum, verses: verses));
     }
 
