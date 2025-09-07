@@ -1,6 +1,6 @@
 import 'dart:convert' show json;
 
-import '../models.dart' show Book, SearchResult;
+import '../models.dart' show Book, SearchResult, SearchResults;
 
 class Bible {
   final String name;
@@ -78,7 +78,7 @@ class Bible {
   factory Bible.fromJson(String source) =>
       Bible.fromMap(json.decode(source) as Map<String, dynamic>);
 
-  List<SearchResult> search(String query) {
+  SearchResults search(String query) {
     final results = <SearchResult>[];
     final lowerCaseQuery = query.toLowerCase();
 
@@ -91,6 +91,6 @@ class Bible {
         }
       }
     }
-    return results;
+    return SearchResults(query: query, totalResults: results.length, results: results);
   }
 }
