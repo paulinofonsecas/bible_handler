@@ -1,3 +1,4 @@
+// ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'dart:convert' show json;
 
 import '../models.dart' show Book, SearchResult, SearchResults;
@@ -16,6 +17,8 @@ class Bible {
   final String? languageScriptDirection;
   final String? copyright;
   final List<Book> books;
+  String? directoryPathSaved;
+
 
   Bible({
     required this.name,
@@ -31,6 +34,7 @@ class Bible {
     this.languageScriptDirection,
     this.copyright,
     required this.books,
+    this.directoryPathSaved,
   });
 
   Map<String, dynamic> toMap() {
@@ -48,6 +52,7 @@ class Bible {
       'languageScriptDirection': languageScriptDirection,
       'copyright': copyright,
       'books': books.map((x) => x.toMap()).toList(),
+      'directoryPathSaved': directoryPathSaved,
     };
   }
 
@@ -70,6 +75,7 @@ class Bible {
           (x) => Book.fromMap(x as Map<String, dynamic>),
         ),
       ),
+      directoryPathSaved: map['directoryPathSaved'] as String?,
     );
   }
 
@@ -92,5 +98,10 @@ class Bible {
       }
     }
     return SearchResults(query: query, totalResults: results.length, results: results);
+  }
+
+  @override
+  String toString() {
+    return 'Bible(name: $name, abbreviation: $abbreviation, nameLocal: $nameLocal, description: $description, scope: $scope, bundleProducer: $bundleProducer, languageName: $languageName, languageIso: $languageIso, languageScript: $languageScript, languageScriptCode: $languageScriptCode, languageScriptDirection: $languageScriptDirection, copyright: $copyright, books: $books)';
   }
 }

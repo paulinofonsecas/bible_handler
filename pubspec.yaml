@@ -14,6 +14,7 @@ dependencies:
   sqflite_common_ffi: ^2.3.6
   http: ^1.2.1
   archive: ^3.5.1
+  shared_preferences: ^2.5.3
   # bible_books: ^1.0.0
   # path: ^1.8.0
 

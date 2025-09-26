@@ -29,10 +29,14 @@ class DirectoryBibleLoader implements BibleLoader {
   });
 
   @override
-  Future<Bible> load() {
+  Future<Bible> load() async {
     final parser = UsxParser();
     print('Loading Bible from directory: $directoryPath');
-    return parser.parse(directoryPath, sorter: sorter);
+    final bible = await parser.parse(directoryPath, sorter: sorter);
+
+    print('Loaded Bible from directory: $directoryPath');
+
+    return bible;
   }
 }
 
@@ -105,23 +109,18 @@ class UrlBibleLoader implements BibleLoader {
         }
       }
 
-      // final metadataFilePath = p.join(effectivePath, 'metadata.xml');
-      // if (await File(metadataFilePath).exists()) {
-      //   print(await File(metadataFilePath).readAsString());
-      // }
+      
 
       // Use DirectoryBibleLoader for the final step
       final directoryLoader = DirectoryBibleLoader(
         effectivePath,
         sorter: sorter,
       );
-      return await directoryLoader.load();
+      final b = await directoryLoader.load();
+      return b..directoryPathSaved = effectivePath;
     } catch (e) {
       print('Error loading bible from url: $e');
       rethrow;
-    } finally {
-      print('Cleaning up temporary directory: ${tempDir.path}');
-      await tempDir.delete(recursive: true);
     }
   }
 }
