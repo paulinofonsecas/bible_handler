@@ -115,7 +115,7 @@ class UsxParser {
                 break;
               }
               if (nextChild is XmlText) {
-                verseText += nextChild.text;
+                verseText += nextChild.value;
               }
             }
             
@@ -123,7 +123,7 @@ class UsxParser {
             if (verseText.isNotEmpty) {
               versesTextByChapter[currentChapterNum]!.update(
                 verseNumber,
-                (existingText) => existingText + ' ' + verseText,
+                (existingText) => '$existingText $verseText',
                 ifAbsent: () => verseText,
               );
             }
