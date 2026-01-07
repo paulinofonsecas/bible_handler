@@ -6,20 +6,20 @@ abstract class BibleSearchProvider {
   ///
   /// If [versionId] is provided, searches only in that version.
   /// Otherwise, searches in the active version.
-  Future<SearchResults> search({
+  SearchResults search({
     required String query,
     String? versionId,
     bool prioritizeHighlights = false,
   });
 
   /// Searches for verses containing the given [query] across all available versions.
-  Future<SearchResults> searchAllVersions({required String query});
+  SearchResults searchAllVersions({required String query});
 
   /// Searches for books whose name, long name, or abbreviation matches the [query].
-  Future<List<Book>> matchBooks({required String query, String? versionId});
+  List<Book> matchBooks({required String query, String? versionId});
 
   /// Retrieves a random verse from the database based on criteria.
-  Future<SearchResult?> getRandomVerse({
+  SearchResult? getRandomVerse({
     String? versionId,
     List<String>? bookIds,
   });
@@ -28,7 +28,7 @@ abstract class BibleSearchProvider {
 /// Interface for verse interaction functionality (marking, sharing, categories).
 abstract class VerseInteractionProvider {
   /// Marks a verse with a specific color or style.
-  Future<void> markVerse({
+  void markVerse({
     required String versionId,
     required String bookId,
     required int chapterNumber,
@@ -38,7 +38,7 @@ abstract class VerseInteractionProvider {
   });
 
   /// Unmarks a verse.
-  Future<void> unmarkVerse({
+  void unmarkVerse({
     required String versionId,
     required String bookId,
     required int chapterNumber,
@@ -46,16 +46,16 @@ abstract class VerseInteractionProvider {
   });
 
   /// Gets all marked verses.
-  Future<List<SearchResult>> getMarkedVerses({String? categoryId});
+  List<SearchResult> getMarkedVerses({String? categoryId});
 
   /// Creates a new category for grouping verses.
-  Future<String> createCategory({required String name, String? color});
+  String createCategory({required String name, String? color});
 
   /// Deletes a category.
-  Future<void> deleteCategory(String categoryId);
+  void deleteCategory(String categoryId);
 
   /// Gets all categories.
-  Future<List<VerseCategory>> getCategories();
+  List<VerseCategory> getCategories();
 }
 
 /// Model for a verse category.

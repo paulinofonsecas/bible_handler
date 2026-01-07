@@ -1,4 +1,4 @@
-import 'package:sqflite/sqflite.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 import 'interfaces.dart';
 import 'models.dart';
@@ -10,59 +10,60 @@ class SqlVerseInteractionProvider implements VerseInteractionProvider {
   SqlVerseInteractionProvider(this.db);
 
   @override
-  Future<void> markVerse({
+  void markVerse({
     required String versionId,
     required String bookId,
     required int chapterNumber,
     required int verseNumber,
     String? color,
     String? categoryId,
-  }) async {
-    await db.transaction((txn) async {
+  }) {
+    db.execute('BEGIN TRANSACTION');
+    try {
       // 1. Insert or update marked verse
-      final id = await txn.insert(
-        'marked_verses',
-        {
-          'version_id': versionId,
-          'book_id': bookId,
-          'chapter': chapterNumber,
-          'verse': verseNumber,
-          'color': color,
-          'created_at': DateTime.now().millisecondsSinceEpoch,
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
+      db.execute(
+        'REPLACE INTO marked_verses (version_id, book_id, chapter, verse, color, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+        [
+          versionId,
+          bookId,
+          chapterNumber,
+          verseNumber,
+          color,
+          DateTime.now().millisecondsSinceEpoch,
+        ],
       );
+      final id = db.lastInsertRowId;
 
       // 2. If categoryId is provided, link it
       if (categoryId != null) {
-        await txn.insert(
-          'verse_categories',
-          {
-            'marked_verse_id': id,
-            'category_id': int.parse(categoryId),
-          },
-          conflictAlgorithm: ConflictAlgorithm.ignore,
+        db.execute(
+          'INSERT OR IGNORE INTO verse_categories (marked_verse_id, category_id) VALUES (?, ?)',
+          [id, int.parse(categoryId)],
         );
       }
-    });
+      db.execute('COMMIT');
+    } finally {
+      // if (db.isInTransaction) {
+      //   db.execute('ROLLBACK');
+      // }
+    }
   }
 
   @override
-  Future<void> unmarkVerse({
+  void unmarkVerse({
     required String versionId,
     required String bookId,
     required int chapterNumber,
     required int verseNumber,
-  }) async {
-    await db.delete(
-      'marked_verses',
-      where: 'version_id = ? AND book_id = ? AND chapter = ? AND verse = ?',
-      whereArgs: [versionId, bookId, chapterNumber, verseNumber],
+  }) {
+    db.execute(
+      'DELETE FROM marked_verses WHERE version_id = ? AND book_id = ? AND chapter = ? AND verse = ?',
+      [versionId, bookId, chapterNumber, verseNumber],
     );
   }
 
   @override
-  Future<List<SearchResult>> getMarkedVerses({String? categoryId}) async {
+  List<SearchResult> getMarkedVerses({String? categoryId}) {
     String sql = '''
       SELECT v.*, b.name as book_name, b.long_name as book_long_name, b.abbreviation as book_abbreviation
       FROM marked_verses mv_meta
@@ -79,7 +80,7 @@ class SqlVerseInteractionProvider implements VerseInteractionProvider {
       args.add(int.parse(categoryId));
     }
 
-    final results = await db.rawQuery(sql, args);
+    final results = db.select(sql, args);
 
     return results.map((row) {
       final book = Book(
@@ -110,23 +111,19 @@ class SqlVerseInteractionProvider implements VerseInteractionProvider {
   }
 
   @override
-  Future<String> createCategory({required String name, String? color}) async {
-    final id = await db.insert('categories', {
-      'name': name,
-      'color': color,
-    });
-    return id.toString();
+  String createCategory({required String name, String? color}) {
+    db.execute('INSERT INTO categories (name, color) VALUES (?, ?)', [name, color]);
+    return db.lastInsertRowId.toString();
   }
 
   @override
-  Future<void> deleteCategory(String categoryId) async {
-    await db.delete('categories',
-        where: 'id = ?', whereArgs: [int.parse(categoryId)]);
+  void deleteCategory(String categoryId) {
+    db.execute('DELETE FROM categories WHERE id = ?', [int.parse(categoryId)]);
   }
 
   @override
-  Future<List<VerseCategory>> getCategories() async {
-    final results = await db.query('categories');
+  List<VerseCategory> getCategories() {
+    final results = db.select('SELECT * FROM categories');
     return results
         .map((row) => VerseCategory.fromMap({
               'id': row['id'].toString(),

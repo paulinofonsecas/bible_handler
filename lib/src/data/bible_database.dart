@@ -1,16 +1,16 @@
-import 'package:sqflite/sqflite.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 class BibleDatabase {
   final Database db;
 
   BibleDatabase(this.db);
 
-  Future<void> init() async {
-    await _createTables();
+  void init() {
+    _createTables();
   }
 
-  Future<void> _createTables() async {
-    await db.execute('''
+  void _createTables() {
+    db.execute('''
       CREATE VIRTUAL TABLE IF NOT EXISTS verses_fts USING fts5(
         version_id,
         book_id,

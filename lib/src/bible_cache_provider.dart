@@ -1,4 +1,4 @@
-import 'package:sqflite/sqflite.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 import 'models.dart';
 
@@ -12,64 +12,70 @@ class BibleCacheProvider {
   ///
   /// This includes metadata in the `versions` table and all verses
   /// in the `verses_fts` virtual table for fast searching.
-  Future<void> cacheVersion(Bible bible, {String? versionId}) async {
+  void cacheVersion(Bible bible, {String? versionId}) {
     final id = versionId ?? bible.abbreviation;
-    await db.transaction((txn) async {
+    db.execute('BEGIN TRANSACTION');
+    try {
       // 1. Insert version metadata
-      await txn.insert('versions', {
-        'id': id,
-        'name': bible.name,
-        'lng': bible.languageIso,
-        'last_cached': DateTime.now().millisecondsSinceEpoch,
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      db.execute('REPLACE INTO versions (id, name, lng, last_cached) VALUES (?, ?, ?, ?)', [
+        id,
+        bible.name,
+        bible.languageIso,
+        DateTime.now().millisecondsSinceEpoch,
+      ]);
 
       // 2. Insert books metadata
+      final bookStatement = db.prepare('REPLACE INTO books (version_id, id, name, long_name, abbreviation) VALUES (?, ?, ?, ?, ?)');
       for (final book in bible.books) {
-        await txn.insert('books', {
-          'version_id': id,
-          'id': book.id,
-          'name': book.name,
-          'long_name': book.longName,
-          'abbreviation': book.abbreviation,
-        }, conflictAlgorithm: ConflictAlgorithm.replace);
+        bookStatement.execute([
+          id,
+          book.id,
+          book.name,
+          book.longName,
+          book.abbreviation,
+        ]);
       }
+      bookStatement.dispose();
 
       // 3. Insert verses into FTS table
-      // Using a batch for performance as there are ~31k verses
-      final batch = txn.batch();
+      final verseStatement = db.prepare('INSERT INTO verses_fts (version_id, book_id, chapter, verse, text) VALUES (?, ?, ?, ?, ?)');
       for (final book in bible.books) {
         for (final chapter in book.chapters) {
           for (final verse in chapter.verses) {
-            batch.insert('verses_fts', {
-              'version_id': id,
-              'book_id': book.id,
-              'chapter': chapter.number,
-              'verse': verse.number,
-              'text': verse.text,
-            });
+            verseStatement.execute([
+              id,
+              book.id,
+              chapter.number,
+              verse.number,
+              verse.text,
+            ]);
           }
         }
       }
-      await batch.commit(noResult: true);
-    });
+      verseStatement.dispose();
+      db.execute('COMMIT');
+    } finally {
+      // Ensure we don't leave a transaction open
+      // if (db.isInTransaction) {
+      //   db.execute('ROLLBACK');
+      // }
+    }
   }
 
   /// Retrieves a cached [Bible] version from the database.
-  Future<Bible?> getBible(String versionId) async {
-    final versionResults = await db.query(
-      'versions',
-      where: 'id = ?',
-      whereArgs: [versionId],
+  Bible? getBible(String versionId) {
+    final versionResults = db.select(
+      'SELECT * FROM versions WHERE id = ?',
+      [versionId],
     );
 
     if (versionResults.isEmpty) return null;
 
     final versionData = versionResults.first;
 
-    final bookResults = await db.query(
-      'books',
-      where: 'version_id = ?',
-      whereArgs: [versionId],
+    final bookResults = db.select(
+      'SELECT * FROM books WHERE version_id = ?',
+      [versionId],
     );
 
     final books = <Book>[];
@@ -77,11 +83,9 @@ class BibleCacheProvider {
     for (final bookData in bookResults) {
       final bookId = bookData['id'] as String;
 
-      final verseResults = await db.query(
-        'verses_fts',
-        where: 'version_id = ? AND book_id = ?',
-        whereArgs: [versionId, bookId],
-        orderBy: 'chapter, verse',
+      final verseResults = db.select(
+        'SELECT * FROM verses_fts WHERE version_id = ? AND book_id = ? ORDER BY chapter, verse',
+        [versionId, bookId],
       );
 
       final chaptersMap = <int, List<Verse>>{};
@@ -120,11 +124,10 @@ class BibleCacheProvider {
   }
 
   /// Retrieves only the books metadata for a cached version.
-  Future<List<Book>> getBooks(String versionId) async {
-    final bookResults = await db.query(
-      'books',
-      where: 'version_id = ?',
-      whereArgs: [versionId],
+  List<Book> getBooks(String versionId) {
+    final bookResults = db.select(
+      'SELECT * FROM books WHERE version_id = ?',
+      [versionId],
     );
 
     return bookResults.map((row) {
@@ -139,16 +142,14 @@ class BibleCacheProvider {
   }
 
   /// Retrieves a specific chapter for a cached version.
-  Future<Chapter?> getChapter(
+  Chapter? getChapter(
     String versionId,
     String bookId,
     int chapterNumber,
-  ) async {
-    final verseResults = await db.query(
-      'verses_fts',
-      where: 'version_id = ? AND book_id = ? AND chapter = ?',
-      whereArgs: [versionId, bookId, chapterNumber],
-      orderBy: 'verse',
+  ) {
+    final verseResults = db.select(
+      'SELECT * FROM verses_fts WHERE version_id = ? AND book_id = ? AND chapter = ? ORDER BY verse',
+      [versionId, bookId, chapterNumber],
     );
 
     if (verseResults.isEmpty) return null;
@@ -161,29 +162,33 @@ class BibleCacheProvider {
   }
 
   /// Checks if a version is already cached.
-  Future<bool> isVersionCached(String versionId) async {
-    final results = await db.query(
-      'versions',
-      where: 'id = ?',
-      whereArgs: [versionId],
+  bool isVersionCached(String versionId) {
+    final results = db.select(
+      'SELECT id FROM versions WHERE id = ?',
+      [versionId],
     );
     return results.isNotEmpty;
   }
 
   /// Removes a cached version from the database.
-  Future<void> removeVersion(String versionId) async {
-    await db.transaction((txn) async {
-      await txn.delete('versions', where: 'id = ?', whereArgs: [versionId]);
-      await txn.delete(
-        'books',
-        where: 'version_id = ?',
-        whereArgs: [versionId],
+  void removeVersion(String versionId) {
+    db.execute('BEGIN TRANSACTION');
+    try {
+      db.execute('DELETE FROM versions WHERE id = ?', [versionId]);
+      db.execute(
+        'DELETE FROM books WHERE version_id = ?',
+        [versionId],
       );
-      await txn.delete(
-        'verses_fts',
-        where: 'version_id = ?',
-        whereArgs: [versionId],
+      db.execute(
+        'DELETE FROM verses_fts WHERE version_id = ?',
+        [versionId],
       );
-    });
+      db.execute('COMMIT');
+    } finally {
+      // if (db.isInTransaction) {
+      //   db.execute('ROLLBACK');
+      // }
+    }
   }
 }
+

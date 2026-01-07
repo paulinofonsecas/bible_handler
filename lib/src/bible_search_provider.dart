@@ -1,4 +1,4 @@
-import 'package:sqflite/sqflite.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 import 'interfaces.dart';
 import 'models.dart';
@@ -10,11 +10,11 @@ class SqlBibleSearchProvider implements BibleSearchProvider {
   SqlBibleSearchProvider(this.db);
 
   @override
-  Future<SearchResults> search({
+  SearchResults search({
     required String query,
     String? versionId,
     bool prioritizeHighlights = false,
-  }) async {
+  }) {
     final stopwatch = Stopwatch()..start();
     try {
       // Use FTS5 MATCH operator for fast searching
@@ -59,7 +59,7 @@ class SqlBibleSearchProvider implements BibleSearchProvider {
             ' ORDER BY is_highlighted DESC, v.book_id ASC, v.chapter ASC, v.verse ASC';
       }
 
-      final results = await db.rawQuery(sql, args);
+      final results = db.select(sql, args);
 
       final searchResults = <SearchResult>[];
       for (final row in results) {
@@ -119,15 +119,15 @@ class SqlBibleSearchProvider implements BibleSearchProvider {
   }
 
   @override
-  Future<SearchResults> searchAllVersions({required String query}) async {
+  SearchResults searchAllVersions({required String query}) {
     return search(query: query); // versionId is null, so it searches all
   }
 
   @override
-  Future<List<Book>> matchBooks({
+  List<Book> matchBooks({
     required String query,
     String? versionId,
-  }) async {
+  }) {
     try {
       // Fetch all books for the version (or all if versionId is null)
       // Filtering in memory to handle accents/diacritics correctly
@@ -140,7 +140,7 @@ class SqlBibleSearchProvider implements BibleSearchProvider {
         args.add('%$versionId%');
       }
 
-      final results = await db.rawQuery(sql, args);
+      final results = db.select(sql, args);
       // ignore: avoid_print
       print(
         'Match books query returned ${results.length} rows for version $versionId. Query: "$query"',
@@ -177,10 +177,10 @@ class SqlBibleSearchProvider implements BibleSearchProvider {
   }
 
   @override
-  Future<SearchResult?> getRandomVerse({
+  SearchResult? getRandomVerse({
     String? versionId,
     List<String>? bookIds,
-  }) async {
+  }) {
     try {
       String sql = '''
         SELECT v.*, b.name as book_name, b.long_name as book_long_name, b.abbreviation as book_abbreviation,
@@ -206,7 +206,7 @@ class SqlBibleSearchProvider implements BibleSearchProvider {
 
       sql += ' ORDER BY RANDOM() LIMIT 1';
 
-      final results = await db.rawQuery(sql, args);
+      final results = db.select(sql, args);
 
       if (results.isEmpty) return null;
 

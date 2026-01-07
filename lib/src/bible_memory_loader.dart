@@ -1,4 +1,4 @@
-import 'package:sqflite/sqflite.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 import 'models.dart';
 
@@ -11,31 +11,26 @@ class BibleMemoryLoader {
   /// Loads a complete [Bible] version from the database into memory.
   ///
   /// Returns null if the version is not cached.
-  Future<Bible?> loadVersion(String versionId) async {
+  Bible? loadVersion(String versionId) {
     // 1. Get version metadata
-    final versionResults = await db.query(
-      'versions',
-      where: 'id = ?',
-      whereArgs: [versionId],
+    final versionResults = db.select(
+      'SELECT * FROM versions WHERE id = ?',
+      [versionId],
     );
 
     if (versionResults.isEmpty) return null;
     final versionData = versionResults.first;
 
     // 2. Get all books for this version
-    final bookResults = await db.query(
-      'books',
-      where: 'version_id = ?',
-      orderBy: 'rowid', // Maintain insertion order (canonical)
-      whereArgs: [versionId],
+    final bookResults = db.select(
+      'SELECT * FROM books WHERE version_id = ? ORDER BY rowid',
+      [versionId],
     );
 
     // 3. Get all verses for this version
-    final verseResults = await db.query(
-      'verses_fts',
-      where: 'version_id = ?',
-      orderBy: 'rowid', // Maintain insertion order
-      whereArgs: [versionId],
+    final verseResults = db.select(
+      'SELECT * FROM verses_fts WHERE version_id = ? ORDER BY rowid',
+      [versionId],
     );
 
     // 4. Reconstruct Bible object
